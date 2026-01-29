@@ -1,0 +1,48 @@
+
+ParrotV3.png
+size: 1939,1363
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+background
+  rotate: true
+  xy: 2, 281
+  size: 1080, 1935
+  orig: 1082, 1937
+  offset: 1, 1
+  index: -1
+body
+  rotate: true
+  xy: 1016, 138
+  size: 141, 477
+  orig: 147, 489
+  offset: 6, 12
+  index: -1
+tail
+  rotate: true
+  xy: 1495, 131
+  size: 148, 281
+  orig: 148, 281
+  offset: 0, 0
+  index: -1
+tree
+  rotate: true
+  xy: 1778, 2
+  size: 277, 150
+  orig: 279, 152
+  offset: 1, 1
+  index: -1
+wing_l
+  rotate: false
+  xy: 2, 55
+  size: 506, 224
+  orig: 510, 224
+  offset: 0, 0
+  index: -1
+wing_r
+  rotate: false
+  xy: 510, 54
+  size: 504, 225
+  orig: 508, 225
+  offset: 4, 0
+  index: -1

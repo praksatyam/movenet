@@ -1,0 +1,27 @@
+
+MonkeyV4.png
+size: 1953,1940
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+background
+  rotate: false
+  xy: 2, 2
+  size: 1080, 1936
+  orig: 1082, 1938
+  offset: 1, 1
+  index: -1
+monkey
+  rotate: true
+  xy: 1084, 918
+  size: 1020, 867
+  orig: 1020, 867
+  offset: 0, 0
+  index: -1
+tail
+  rotate: false
+  xy: 1084, 660
+  size: 372, 256
+  orig: 372, 256
+  offset: 0, 0
+  index: -1

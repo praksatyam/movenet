@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0">
+    <title>Movement Adventure</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+
+<body>
+    <!-- ========================================== -->
+    <!-- PAGE 1: START SCREEN -->
+    <!-- ========================================== -->
+    <div id="page-start" class="page active">
+        <div class="page-content full-background" id="start-background">
+            <!-- Background image will be set via CSS -->
+            <div class="start-content">
+                <button id="btn-start" class="btn-primary btn-large">START</button>
+                <button id="btn-admin" class="btn-admin">Admin</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- PAGE 2: CALIBRATION -->
+    <!-- ========================================== -->
+    <div id="page-calibration" class="page">
+        <button id="reset-calibration" class="btn-reset" title="Avontuur resetten">X</button>
+        <div class="page-content calibration-page">
+            <div class="calibration-container">
+                <!-- Header -->
+                <div class="calibration-header">
+                    <h1 class="calibration-title">Calibratie</h1>
+                    <p class="calibration-subtitle">Zorg dat de robot recht naar de muur kijkt</p>
+                </div>
+
+                <!-- Simulation indicator -->
+                <div id="simulation-indicator" class="simulation-badge hidden">SIMULATIE MODE</div>
+
+                <!-- Instructions -->
+                <div class="calibration-instructions">
+                    <div class="instruction-step">
+                        <div class="step-number">1</div>
+                        <div class="step-text">Zorg dat de robot naar de muur kijkt waar je tegen aan kunt gaan staan
+                        </div>
+                    </div>
+                    <div class="instruction-step">
+                        <div class="step-number">2</div>
+                        <div class="step-text">Draai de robot langzaam tot de hoek naar de muur <strong>0°</strong>
+                            aangeeft</div>
+                    </div>
+                    <div class="instruction-step">
+                        <div class="step-number">3</div>
+                        <div class="step-text">Druk op de knop <strong>Positie Bevestigd</strong></div>
+                    </div>
+                </div>
+
+                <!-- Visual Calibration Display -->
+                <div class="calibration-visual">
+                    <!-- Top-down View Visualization -->
+                    <div class="calibration-scene">
+                        <svg id="calibration-svg" viewBox="0 0 400 500" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Distance lines from sensors to wall (will be updated dynamically) -->
+                            <line id="sensor1-line" x1="150" y1="200" x2="150" y2="430"
+                                stroke="rgba(102, 126, 234, 0.4)" stroke-width="2" stroke-dasharray="5,5" />
+                            <line id="sensor2-line" x1="250" y1="200" x2="250" y2="430"
+                                stroke="rgba(102, 126, 234, 0.4)" stroke-width="2" stroke-dasharray="5,5" />
+
+                            <!-- System square (will rotate) -->
+                            <g id="system-group" transform="translate(200, 200)">
+                                <!-- Square body -->
+                                <rect x="-50" y="-50" width="100" height="100" fill="rgba(102, 126, 234, 0.2)"
+                                    stroke="#667eea" stroke-width="3" rx="5" />
+
+                                <!-- Front face indicator (bottom edge - facing the wall) -->
+                                <line x1="-50" y1="50" x2="50" y2="50" stroke="#667eea" stroke-width="5"
+                                    stroke-linecap="round" />
+
+                                <!-- ToF Sensor 1 (left) -->
+                                <g id="tof1-sensor">
+                                    <circle cx="-40" cy="50" r="8" fill="#2ed573" stroke="#fff" stroke-width="2" />
+                                    <text x="-40" y="70" text-anchor="middle" fill="rgba(255,255,255,0.8)"
+                                        font-size="12" font-weight="600">Sensor1</text>
+                                </g>
+
+                                <!-- ToF Sensor 2 (right) -->
+                                <g id="tof2-sensor">
+                                    <circle cx="40" cy="50" r="8" fill="#2ed573" stroke="#fff" stroke-width="2" />
+                                    <text x="40" y="70" text-anchor="middle" fill="rgba(255,255,255,0.8)" font-size="12"
+                                        font-weight="600">Sensor2</text>
+                                </g>
+
+                                <!-- Center label -->
+                                <text x="0" y="5" text-anchor="middle" fill="#fff" font-size="14"
+                                    font-weight="600">Robot</text>
+                            </g>
+
+                            <!-- Wall (at bottom) -->
+                            <rect x="50" y="430" width="300" height="20" fill="#555" stroke="#777" stroke-width="2"
+                                rx="3" />
+                            <text x="200" y="465" text-anchor="middle" fill="rgba(255,255,255,0.6)" font-size="14"
+                                font-weight="600">Muur</text>
+
+                            <!-- Angle arc indicator -->
+                            <path id="angle-arc" d="" fill="none" stroke="rgba(255, 165, 2, 0.6)" stroke-width="2" />
+                        </svg>
+
+                        <!-- Sensor readings overlay -->
+                        <div class="sensor-readings-overlay">
+                            <div class="sensor-reading-item">
+                                <span class="sensor-reading-label">Sensor 1:</span>
+                                <span class="sensor-reading-value" id="sensor1-value-display">-- cm</span>
+                            </div>
+                            <div class="sensor-reading-item">
+                                <span class="sensor-reading-label">Sensor 2:</span>
+                                <span class="sensor-reading-value" id="sensor2-value-display">-- cm</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Angle Slider Display -->
+                    <div class="angle-slider-container">
+                        <div class="angle-value-display">
+                            <span class="angle-value-large" id="angle-value">0.0</span>
+                            <span class="angle-unit-large">°</span>
+                        </div>
+
+                        <!-- Slider Track -->
+                        <div class="slider-track-wrapper">
+                            <div class="slider-labels-top">
+                                <span>Draai naar rechts</span>
+                                <span class="perfect-label">Perfect!</span>
+                                <span>Draai naar links</span>
+                            </div>
+
+                            <div class="slider-track">
+                                <!-- Gradient background -->
+                                <div class="slider-gradient"></div>
+
+                                <!-- Angle markers -->
+                                <div class="slider-markers">
+                                    <div class="marker" style="left: 0%"><span>-10°</span></div>
+                                    <div class="marker" style="left: 25%"><span>-5°</span></div>
+                                    <div class="marker marker-center" style="left: 50%"><span>0°</span></div>
+                                    <div class="marker" style="left: 75%"><span>5°</span></div>
+                                    <div class="marker" style="left: 100%"><span>10°</span></div>
+                                </div>
+
+                                <!-- Moving indicator -->
+                                <div class="slider-indicator" id="slider-indicator">
+                                    <div class="indicator-arrow"></div>
+                                </div>
+                            </div>
+
+                            <div class="slider-instruction" id="slider-instruction">
+                                Wachten op sensor data...
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Calibration status message -->
+                    <div class="calibration-message" id="calibration-message">
+                        <div class="message-icon">
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path
+                                    d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" />
+                            </svg>
+                        </div>
+                        <span id="calibration-status-text">Wachten op sensor data...</span>
+                    </div>
+                </div>
+
+                <!-- Confirm button -->
+                <button id="btn-calibration-confirm" class="btn-primary btn-large btn-calibrate" disabled>
+                    <span class="btn-icon">
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
+                        </svg>
+                    </span>
+                    Positie Bevestigd
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- PAGE 3: VIDEO 1 (Introduction) -->
+    <!-- ========================================== -->
+    <div id="page-video1" class="page">
+        <div class="page-content video-page">
+            <video id="video1" class="fullscreen-video" playsinline>
+                <source src="{{ url_for('static', filename='videos/intro.mp4') }}" type="video/mp4">
+                Je browser ondersteunt geen video.
+            </video>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- PAGE 3: USER INFO (Name & Age) -->
+    <!-- ========================================== -->
+    <div id="page-userInfo" class="page">
+        <button id="reset-userInfo" class="btn-reset" title="Avontuur Resetten">X</button>
+        <div class="page-content full-background" id="userinfo-background">
+            <div class="form-container">
+                <h1 class="form-title">Wat is je naam?</h1>
+                <input type="text" id="input-name" class="form-input" placeholder="Voer je naam in" maxlength="50">
+
+                <h1 class="form-title">Hoe oud ben je?</h1>
+                <input type="number" id="input-age" class="form-input" placeholder="Voer je leeftijd in" min="0"
+                    max="150">
+
+                <p id="age-error" class="error-text hidden">Leeftijd moet tussen de 4 en 18 jaar zijn</p>
+
+                <button id="btn-submit-info" class="btn-primary">Doorgaan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- PAGE 4: HEIGHT ADJUSTMENT -->
+    <!-- ========================================== -->
+    <div id="page-height-adjustment" class="page">
+        <button id="reset-height-adjustment" class="btn-reset" title="Avontuur Resetten">X</button>
+        <div class="page-content full-background" id="height-adjustment-background">
+            <div class="height-adjustment-container">
+                <h1 class="height-adjustment-title">Laten we het scherm op de juiste hoogte voor je plaatsen.</h1>
+
+                <!-- Instructions -->
+                <div class="height-adjustment-instructions" id="height-instructions">
+                    <div class="instruction-step">
+                        <div class="step-number">1</div>
+                        <div class="step-text">Klik op <strong>Start</strong> om te beginnen
+                        </div>
+                    </div>
+                    <div class="instruction-step">
+                        <div class="step-number">2</div>
+                        <div class="step-text">Ga rechtop volledig tegen de muur aan staan</div>
+                    </div>
+                    <div class="instruction-step">
+                        <div class="step-number">3</div>
+                        <div class="step-text">Wacht tot het scherm zich heeft aangepast op de juiste hoogte
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Countdown Display -->
+                <div class="countdown-display hidden" id="countdown-display">
+                    <div class="countdown-circle-container">
+                        <svg class="countdown-ring" viewBox="0 0 200 200">
+                            <defs>
+                                <linearGradient id="countdown-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" style="stop-color:#667eea;stop-opacity:1" />
+                                    <stop offset="100%" style="stop-color:#764ba2;stop-opacity:1" />
+                                </linearGradient>
+                            </defs>
+                            <circle class="countdown-ring-background" cx="100" cy="100" r="85" />
+                            <circle class="countdown-ring-progress" id="countdown-ring-progress" cx="100" cy="100"
+                                r="85" />
+                        </svg>
+                        <div class="countdown-number" id="countdown-number">10</div>
+                    </div>
+                    <div class="countdown-label">Ga rechtop tegen de muur staan!</div>
+                </div>
+
+                <!-- Measuring Display -->
+                <div class="measuring-display hidden" id="measuring-display">
+                    <div class="measuring-visual">
+                        <div class="person-silhouette">
+                            <svg viewBox="0 0 100 200" xmlns="http://www.w3.org/2000/svg">
+                                <!-- Head -->
+                                <circle cx="50" cy="25" r="15" fill="rgba(102, 126, 234, 0.6)" />
+                                <!-- Torso -->
+                                <rect x="40" y="41" width="20" height="50" rx="8" fill="rgba(102, 126, 234, 0.6)" />
+                                <!-- Left arm -->
+                                <rect x="26" y="45" width="12" height="40" rx="6" fill="rgba(102, 126, 234, 0.6)" />
+                                <!-- Right arm -->
+                                <rect x="62" y="45" width="12" height="40" rx="6" fill="rgba(102, 126, 234, 0.6)" />
+                                <!-- Left leg -->
+                                <rect x="39" y="91" width="10" height="70" rx="5" fill="rgba(102, 126, 234, 0.6)" />
+                                <!-- Right leg -->
+                                <rect x="51" y="91" width="10" height="70" rx="5" fill="rgba(102, 126, 234, 0.6)" />
+                            </svg>
+                        </div>
+                        <div class="scan-line" id="scan-line"></div>
+                        <div class="scan-glow" id="scan-glow"></div>
+                    </div>
+                    <div class="measuring-label">
+                        <div class="measuring-icon">📏</div>
+                        <div>Je lengte wordt opgemeten...</div>
+                        <div class="measuring-sublabel">Blijf stil staan!</div>
+                    </div>
+                </div>
+
+                <!-- Calculating Display -->
+                <div class="calculating-display hidden" id="calculating-display">
+                    <div class="calculating-visual">
+                        <div class="calculating-spinner">
+                            <div class="spinner-dot"></div>
+                            <div class="spinner-dot"></div>
+                            <div class="spinner-dot"></div>
+                        </div>
+                    </div>
+                    <div class="calculating-label">
+                        <div class="calculating-icon">🧮</div>
+                        <div>Verwerking van metingen...</div>
+                        <div class="calculating-sublabel">Je kunt nu ontspannen!</div>
+                    </div>
+                </div>
+
+                <!-- Actuator Moving Display -->
+                <div class="actuator-display hidden" id="actuator-display">
+                    <div class="actuator-visual">
+                        <div class="actuator-arrow">
+                            <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M 50 10 L 30 40 L 45 40 L 45 90 L 55 90 L 55 40 L 70 40 Z" fill="#667eea" />
+                            </svg>
+                        </div>
+                        <div class="actuator-progress-container">
+                            <div class="actuator-progress-bar" id="actuator-progress-bar"></div>
+                        </div>
+                    </div>
+                    <div class="actuator-label">
+                        <div class="actuator-icon">⚙️</div>
+                        <div>Schermhoogte aanpassen...</div>
+                        <div class="actuator-sublabel">Bijna klaar!</div>
+                    </div>
+                </div>
+
+                <!-- Status Messages -->
+                <div class="height-status-message" id="height-status-message">
+                    <span id="height-status-text">Klaar om te beginnen?</span>
+                </div>
+
+                <!-- Go Button -->
+                <button id="btn-height-go" class="btn-primary btn-large">
+                    <span class="btn-icon">
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M8 5v14l11-7z" />
+                        </svg>
+                    </span>
+                    Start
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- PAGE 5: VIDEO 2 (Before Penguin) -->
+    <!-- ========================================== -->
+    <div id="page-video2" class="page">
+        <div class="page-content video-page">
+            <video id="video2" class="fullscreen-video" playsinline>
+                <source src="{{ url_for('static', filename='videos/before_penguin.mp4') }}" type="video/mp4">
+                Je browser ondersteunt geen video.
+            </video>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- PAGE 6: PENGUIN GAME -->
+    <!-- ========================================== -->
+    <div id="page-penguin" class="page">
+        <button id="reset-penguin" class="btn-reset" title="Avontuur resetten">X</button>
+        <div class="page-content game-page">
+            <!-- Connection status -->
+            <div id="connectionStatus-penguin" class="connection-status disconnected">
+                Niet verbonden
+            </div>
+
+            <!-- Main viewport -->
+            <div class="main-viewport">
+                <!-- Character Section -->
+                <div class="character-section">
+                    <canvas id="spineCanvas-penguin" class="spine-canvas" width="1080" height="1520"></canvas>
+
+                    <!-- Stick Figure Demonstration -->
+                    <div class="stick-figure-window" id="stick-figure-penguin">
+                        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Head -->
+                            <circle cx="50" cy="20" r="10" fill="none" stroke="#fff" stroke-width="3"/>
+                            <!-- Body -->
+                            <line x1="50" y1="30" x2="50" y2="60" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+                            <!-- Left Arm (step 1: horizontal) -->
+                            <line id="penguin-left-arm" x1="50" y1="38" x2="50" y2="38" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+                            <!-- Right Arm (step 1: neutral/down, faded) -->
+                            <line id="penguin-right-arm" x1="50" y1="38" x2="50" y2="38" stroke="rgba(255,255,255,0.4)" stroke-width="3" stroke-linecap="round"/>
+                            <!-- Left Leg -->
+                            <line x1="50" y1="60" x2="42" y2="80" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+                            <!-- Right Leg -->
+                            <line x1="50" y1="60" x2="57" y2="80" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- Posture Analysis Bar -->
+                <div class="posture-section">
+                    <div class="posture-title">Kijk hoe goed je pose is</div>
+
+                    <!-- Step Indicator -->
+                    <div class="step-indicator-container">
+                        <span id="step-indicator-penguin" class="step-indicator-text">Stap 1 van 3</span>
+                        <div class="step-dots">
+                            <span id="step-dot-penguin-1" class="step-dot active"></span>
+                            <span id="step-dot-penguin-2" class="step-dot"></span>
+                            <span id="step-dot-penguin-3" class="step-dot"></span>
+                        </div>
+                    </div>
+
+                    <div class="game-instruction"
+                        style="padding: 10px; margin: 10px 0; background: rgba(255,255,255,0.1); border-radius: 8px; text-align: center;">
+                        <strong>Strek je linkerarm horizontaal uit (90°) - rechterarm mag vrij hangen</strong>
+                    </div>
+                    <div class="posture-grid" id="posture-grid-penguin">
+                        <!-- Posture items will be the same structure -->
+                    </div>
+                    <div id="posture-feedback-penguin" class="posture-feedback">Blijf poseren...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- PAGE 7: VIDEO 3 (Before Parrot) -->
+    <!-- ========================================== -->
+    <div id="page-video3" class="page">
+        <div class="page-content video-page">
+            <video id="video3" class="fullscreen-video" playsinline>
+                <source src="{{ url_for('static', filename='videos/before_parrot.mp4') }}" type="video/mp4">
+                Je browser ondersteunt geen video.
+            </video>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- PAGE 8: PARROT GAME -->
+    <!-- ========================================== -->
+    <div id="page-parrot" class="page">
+        <button id="reset-parrot" class="btn-reset" title="Avontuur resetten">X</button>
+        <div class="page-content game-page">
+            <!-- Connection status -->
+            <div id="connectionStatus-parrot" class="connection-status disconnected">
+                Niet verbonden
+            </div>
+
+            <!-- Main viewport -->
+            <div class="main-viewport">
+                <!-- Character Section -->
+                <div class="character-section">
+                    <canvas id="spineCanvas-parrot" class="spine-canvas" width="1080" height="1520"></canvas>
+
+                    <!-- Stick Figure Demonstration -->
+                    <div class="stick-figure-window" id="stick-figure-parrot">
+                        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Head -->
+                            <circle cx="50" cy="20" r="10" fill="none" stroke="#fff" stroke-width="3"/>
+                            <!-- Body -->
+                            <line x1="50" y1="30" x2="50" y2="60" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+                            <!-- Left Arm (45° up for step 1) -->
+                            <line id="parrot-left-arm" x1="50" y1="38" x2="20" y2="18" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+                            <!-- Right Arm (45° up for step 1) -->
+                            <line id="parrot-right-arm" x1="50" y1="38" x2="80" y2="18" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+                            <!-- Left Leg -->
+                            <line x1="50" y1="60" x2="35" y2="90" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+                            <!-- Right Leg -->
+                            <line x1="50" y1="60" x2="65" y2="90" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- Posture Analysis Bar -->
+                <div class="posture-section">
+                    <div class="posture-title">Kijk hoe goed je pose is</div>
+
+                    <!-- Step Indicator -->
+                    <div class="step-indicator-container">
+                        <span id="step-indicator-parrot" class="step-indicator-text">Stap 1 van 3</span>
+                        <div class="step-dots">
+                            <span id="step-dot-parrot-1" class="step-dot active"></span>
+                            <span id="step-dot-parrot-2" class="step-dot"></span>
+                            <span id="step-dot-parrot-3" class="step-dot"></span>
+                        </div>
+                    </div>
+
+                    <div class="game-instruction"
+                        style="padding: 10px; margin: 10px 0; background: rgba(255,255,255,0.1); border-radius: 8px; text-align: center;">
+                        <strong>Strek beide armen schuin omhoog (45° boven horizontaal)</strong>
+                    </div>
+                    <div class="posture-grid" id="posture-grid-parrot">
+                        <!-- Posture items -->
+                    </div>
+                    <div id="posture-feedback-parrot" class="posture-feedback">Blijf poseren...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- PAGE 9: VIDEO 4 (Before Monkey) -->
+    <!-- ========================================== -->
+    <div id="page-video4" class="page">
+        <div class="page-content video-page">
+            <video id="video4" class="fullscreen-video" playsinline>
+                <source src="{{ url_for('static', filename='videos/before_monkey.mp4') }}" type="video/mp4">
+                Je browser ondersteunt geen video.
+            </video>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- PAGE 10: MONKEY GAME -->
+    <!-- ========================================== -->
+    <div id="page-monkey" class="page">
+        <button id="reset-monkey" class="btn-reset" title="Avontuur resetten">X</button>
+        <div class="page-content game-page">
+            <!-- Connection status -->
+            <div id="connectionStatus-monkey" class="connection-status disconnected">
+                Niet verbonden
+            </div>
+
+            <!-- Main viewport -->
+            <div class="main-viewport">
+                <!-- Character Section -->
+                <div class="character-section">
+                    <canvas id="spineCanvas-monkey" class="spine-canvas" width="1080" height="1620"></canvas>
+                </div>
+
+
+                <!-- Posture Analysis Bar -->
+                <div class="posture-section">
+                    <div class="posture-title">Kijk hoe goed je pose is</div>
+                    <div class="posture-grid" id="posture-grid-monkey">
+                        <!-- Posture items -->
+                    </div>
+                    <div id="posture-feedback-monkey" class="posture-feedback">Blijf poseren...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- PAGE 11: VIDEO 5 (Final) -->
+    <!-- ========================================== -->
+    <div id="page-video5" class="page">
+        <div class="page-content video-page">
+            <video id="video5" class="fullscreen-video" playsinline>
+                <source src="{{ url_for('static', filename='videos/final.mp4') }}" type="video/mp4">
+                Je browser ondersteunt geen video.
+            </video>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- PAGE 12: RESULTS SCREEN -->
+    <!-- ========================================== -->
+    <div id="page-results" class="page">
+        <div class="page-content full-background" id="results-background">
+            <div class="results-container">
+                <h1 class="results-title">Resultaten</h1>
+
+                <div class="results-user-info">
+                    <p class="results-name">Naam: <span id="results-name-display">-</span></p>
+                    <p class="results-age">Leeftijd: <span id="results-age-display">-</span></p>
+                </div>
+
+                <div class="results-measurements">
+                    <div class="measurement-card">
+                        <h2>Pinguïn Lengte Meting</h2>
+                        <div id="results-penguin" class="measurement-data">Geen meting</div>
+                    </div>
+
+                    <div class="measurement-card">
+                        <h2>Papegaai Spanwijdte Meting</h2>
+                        <div id="results-parrot" class="measurement-data">Geen meting</div>
+                    </div>
+                </div>
+
+                <button id="btn-reset-adventure" class="btn-primary btn-large">Start een nieuw avontuur</button>
+
+                <p class="auto-reset-notice">Dit scherm wordt over 5 minuten automatisch gereset</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- PAGE: ADMIN SCREEN -->
+    <!-- ========================================== -->
+    <div id="page-admin" class="page">
+        <div class="page-content admin-page">
+            <div class="admin-container">
+                <div class="admin-header">
+                    <h1 class="admin-title">Admin Paneel</h1>
+                    <button id="btn-close-admin" class="btn-reset" title="Sluit Admin Paneel">X</button>
+                </div>
+
+                <div class="admin-section">
+                    <h2 class="admin-section-title">Stroom instellingen</h2>
+                    
+                    <!-- Stop Toggle -->
+                    <div class="admin-toggle-section">
+                        <div class="toggle-container">
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="stop-toggle">
+                                <span class="toggle-slider"></span>
+                            </label>
+                            <span class="toggle-label">Stop de app</span>
+                        </div>
+                    </div>
+                    
+                    <h2 class="admin-section-title">Schermhoogte besturing</h2>
+
+                    <!-- Actuator Enable/Disable Toggle -->
+                    <div class="admin-toggle-section">
+                        <div class="toggle-container">
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="actuator-disable-toggle">
+                                <span class="toggle-slider"></span>
+                            </label>
+                            <span class="toggle-label">Schakel Schermhoogte Beweging Uit</span>
+                        </div>
+                        <div id="actuator-disable-status" class="admin-status-badge">✓ Schermbeweging aan</div>
+                        <p class="admin-info-text">
+                            Indien uitgeschakeld, slaat het systeem commando's voor Schermbewegingen over.
+                            Deze instelling blijft behouden na het herstarten van het systeem.
+                        </p>
+                    </div>
+
+                    <!-- Manual Actuator Position Control -->
+                    <div class="admin-actuator-control">
+                        <label for="actuator-position-input" class="admin-label">Handmatige positie (0-100)%:</label>
+                        <input type="number" id="actuator-position-input" class="admin-input" min="0" max="100"
+                            value="50" placeholder="Voer een waarde in tussen 0 en 100" />
+                        <button id="btn-move-actuator" class="btn-primary">Beweeg Scherm</button>
+                        <div id="actuator-status" class="admin-status"></div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- POPUP: DATA PERMISSION -->
+    <!-- ========================================== -->
+    <div id="popup-permission" class="popup-overlay hidden">
+        <div class="popup-container">
+            <div class="popup-content">
+                <h2 class="popup-title">Gegevenstoestemming</h2>
+                <p class="popup-text" id="permission-text">
+                    Tijdens dit avontuur worden er foto's gemaakt voor metingen die op dit apparaat verwerkt worden om
+                    je op te meten. Deze foto's worden niet opgeslagen en alleen tijdelijk op dit apparaat gebruikt. Na
+                    het avontuur blijven er geen gegevens op dit apparaat achter.
+                    <br><br>
+                    Geef je toestemming om je gegevens voor dit avontuur te gebruiken?
+                </p>
+                <div class="popup-buttons">
+                    <button id="btn-permission-no" class="btn-secondary">Nee</button>
+                    <button id="btn-permission-yes" class="btn-primary">Ja</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- POPUP: CONFIRM USER INFO -->
+    <!-- ========================================== -->
+    <div id="popup-confirm-info" class="popup-overlay hidden">
+        <div class="popup-container">
+            <div class="popup-content">
+                <h2 class="popup-title">Is dit correct?</h2>
+                <div class="popup-info-display">
+                    <p>Naam: <strong id="confirm-name">-</strong></p>
+                    <p>Leeftijd: <strong id="confirm-age">-</strong></p>
+                </div>
+                <div class="popup-buttons">
+                    <button id="btn-confirm-no" class="btn-secondary">Nee, ik pas het aan</button>
+                    <button id="btn-confirm-yes" class="btn-primary">Ja, ga verder</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- POPUP: RESET CONFIRMATION -->
+    <!-- ========================================== -->
+    <div id="popup-reset" class="popup-overlay hidden">
+        <div class="popup-container">
+            <div class="popup-content">
+                <h2 class="popup-title">Avontuur Resetten?</h2>
+                <p class="popup-text">
+                    Weet je zeker dat je het avontuur opnieuw wilt starten?
+                    <br>Al je voortgang en gegevens gaan verloren.
+                </p>
+                <div class="popup-buttons">
+                    <button id="btn-reset-no" class="btn-secondary">Annuleren</button>
+                    <button id="btn-reset-yes" class="btn-primary btn-danger">Ja, Reset</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- POPUP: MEASUREMENT RESULTS -->
+    <!-- ========================================== -->
+    <div id="popup-measurement" class="popup-overlay hidden">
+        <div class="popup-container popup-measurement">
+            <div class="popup-content">
+                <h2 class="popup-title">Meting voltooid!</h2>
+                <div id="measurement-display" class="measurement-popup-data">
+                    <!-- Measurement data will be inserted here -->
+                </div>
+                <p class="popup-countdown">Vervolg in <span id="measurement-countdown">5</span> seconden...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- POPUP: STEP COMPLETED -->
+    <!-- ========================================== -->
+    <div id="popup-step-completed" class="popup-overlay hidden">
+        <div class="popup-container popup-step-completed">
+            <div class="popup-content">
+                <div class="step-completed-checkmark">✓</div>
+                <h2 class="popup-title" id="step-completed-text">Stap 1 voltooid!</h2>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- POPUP: ERROR (Python triggered) -->
+    <!-- ========================================== -->
+    <div id="popup-error" class="popup-overlay hidden">
+        <div class="popup-container popup-error">
+            <div class="popup-content">
+                <h2 class="popup-title popup-title-error">Error</h2>
+                <p class="popup-text" id="error-message">
+                    Er is een fout opgetreden.
+                </p>
+                <p class="popup-suggestion" id="error-suggestion">
+                    Het avontuur begint opnieuw wanneer je op OK klikt.
+                </p>
+                <div class="popup-buttons">
+                    <button id="btn-error-dismiss" class="btn-primary">OK - Avontuur resetten</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- POPUP: ADMIN PASSWORD -->
+    <!-- ========================================== -->
+    <div id="popup-admin-password" class="popup-overlay hidden">
+        <div class="popup-container">
+            <div class="popup-content">
+                <h2 class="popup-title">Admin Toegang</h2>
+                <p class="popup-text">Voer admin wachtwoord in:</p>
+                <input type="password" id="admin-password-input" class="form-input admin-password-input"
+                    placeholder="Wachtwoord">
+                <p id="admin-error-text" class="error-text" style="display: none;">Onjuist wachtwoord</p>
+                <div class="popup-buttons">
+                    <button id="btn-admin-submit" class="btn-primary">Enter</button>
+                    <button id="btn-admin-cancel" class="btn-secondary">Annuleren</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- LOADING OVERLAY -->
+    <!-- ========================================== -->
+    <div id="loading-overlay" class="loading-overlay hidden">
+        <div class="loading-content">
+            <div class="loading-spinner"></div>
+            <div class="loading-text">Laden...</div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <script src="{{ url_for('static', filename='spine-webgl.js') }}"></script>
+    <script src="{{ url_for('static', filename='characterConfigs.js') }}"></script>
+    <script src="{{ url_for('static', filename='appState.js') }}"></script>
+    <script src="{{ url_for('static', filename='appController.js') }}"></script>
+</body>
+
+</html>

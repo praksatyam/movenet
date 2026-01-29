@@ -1,0 +1,20 @@
+
+PinguinV2.png
+size: 2004,1978
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+Background
+  rotate: true
+  xy: 2, 2
+  size: 1116, 2000
+  orig: 1118, 2002
+  offset: 1, 1
+  index: -1
+Pinguin
+  rotate: true
+  xy: 2, 1120
+  size: 856, 859
+  orig: 858, 859
+  offset: 2, 0
+  index: -1

@@ -1,0 +1,11 @@
+__pycache__/
+yolo11n-pose_ncnn_model/
+yolov8n-pose_ncnn_model/
+*.pt
+venv/
+yolov8n-pose.pt
+yolov11n-pose.pt
+static/videos/
+static/sounds/
+actuator_state.json
+hidden/

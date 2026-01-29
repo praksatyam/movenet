@@ -1,0 +1,11 @@
+
+# Web server dependencies
+flask>=3.0.0            # Web framework
+flask-socketio>=5.3.0   # WebSocket support for real-time updates
+# Control module dependencies
+requests>=2.31.0        # HTTP requests for adventure_control.py
+ultralytics>=8.3.0
+opencv-python>=4.8.0
+numpy>=1.24.0
+python-socketio>=5.10.0
+websockets
